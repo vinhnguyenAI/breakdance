@@ -69,7 +69,9 @@ def bone_transforms(qpos, plant):
         if n in pick: R[i] = pick[n]
         elif i in flat:
             w = plant[0 if n.endswith("L") else 1]; root = R[names.index("wrist." + n[-1])]
-            R[i] = root @ expm(flat[i] * (.45 + .55 * w))
+            sd, k = (1 if n[-1] == "L" else -1), int(n[6]); curl = (0 if k == 1 else (.10 + .05 * (k - 2)) * int(n[8]))      # relaxed fingers curl, more towards the little finger
+            ax = np.cross(P.palm_fwd[n[-1]], P.palm_n[n[-1]])
+            R[i] = root @ expm(ax * curl * (1 - w)) @ expm(flat[i] * w)
         else: R[i] = R[p]
         if n in fix: h = pos[fix[n]]
         else: h = heads[i] if p < 0 else R[p] @ heads[i] + T[p]

@@ -82,8 +82,8 @@ def materials():
     s.p(Base_Color=s.mix(s.math("LESS_THAN", st, .013), c, (.60, .60, .58))); M["pants"] = s.m
     # ---- hair
     m = bpy.data.materials.new("hair"); m.use_nodes = True; nt = m.node_tree; nt.nodes.remove(nt.nodes["Principled BSDF"])
-    h = nt.nodes.new("ShaderNodeBsdfHairPrincipled"); h.parametrization = "MELANIN"; h.inputs["Melanin"].default_value = 1.; h.inputs["Melanin Redness"].default_value = .15
-    h.inputs["Roughness"].default_value = .32; h.inputs["Random Color"].default_value = .25
+    h = nt.nodes.new("ShaderNodeBsdfHairPrincipled"); h.parametrization = "MELANIN"; h.inputs["Melanin"].default_value = .96; h.inputs["Melanin Redness"].default_value = .2
+    h.inputs["Roughness"].default_value = .24; h.inputs["Random Color"].default_value = .25
     nt.links.new(h.outputs[0], nt.nodes["Material Output"].inputs[0]); M["hair"] = m
     # ---- polished concrete floor
     s = Mat("concrete"); g = s.n("NewGeometry").outputs["Position"]
@@ -219,7 +219,7 @@ def environment(M):
     # sun through the windows + soft bounce card from camera right
     l = bpy.data.lights.new("sun", "SUN"); l.energy = 5.5; l.angle = math.radians(.6); l.color = (1., .86, .68); o = bpy.data.objects.new("sun", l); bpy.context.scene.collection.objects.link(o)
     o.rotation_euler = Vector((.80, .12, -.46)).to_track_quat("-Z", "Y").to_euler()
-    l = bpy.data.lights.new("key", "AREA"); l.shape = "DISK"; l.size = 2.2; l.energy = 130; l.color = (1., .95, .88); o = bpy.data.objects.new("key", l); bpy.context.scene.collection.objects.link(o)
+    l = bpy.data.lights.new("key", "AREA"); l.shape = "DISK"; l.size = 2.2; l.energy = 170; l.color = (1., .95, .88); o = bpy.data.objects.new("key", l); bpy.context.scene.collection.objects.link(o)
     o.location = (3.6, -4.8, 3.6); o.rotation_euler = (Vector((0, 0, .8)) - o.location).to_track_quat("-Z", "Y").to_euler(); o.visible_camera = False; o.visible_glossy = False
     w = bpy.data.worlds.new("w"); bpy.context.scene.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (.5, .6, .75, 1); w.node_tree.nodes["Background"].inputs[1].default_value = .12
 
@@ -236,17 +236,17 @@ def hair(M, meta, key_rate):
     y = V[:, 1] - V[V[:, 2] > hz][:, 1].mean(); line = np.interp(y, [-.095, -.07, -.03, .02, .06, .10], [.060, .068, .110, .138, .165, .180])
     ears = (np.abs(V[:, 0]) > .070) & (V[:, 2] < top - .10) & (np.abs(y - .0) < .035)
     ok = (d < .020) & (V[:, 2] > top - line) & ~ears; fok = ok[F].all(1); area = np.linalg.norm(fn, axis=1) / 2; p = np.where(fok, area, 0); p /= p.sum()
-    n = 80000; k = rng.choice(len(F), n, p=p); u = rng.random((n, 2)); a, b = u[:, :1], u[:, 1:]
+    n = 70000; k = rng.choice(len(F), n, p=p); u = rng.random((n, 2)); a, b = u[:, :1], u[:, 1:]
     q = V[F[k]]; P = (1 - a) * (1 - b) * q[:, 0] + a * (1 - b) * q[:, 1] + a * b * q[:, 2] + (1 - a) * b * q[:, 3]
     q = vn[F[k]]; Nn = (1 - a) * (1 - b) * q[:, 0] + a * (1 - b) * q[:, 1] + a * b * q[:, 2] + (1 - a) * b * q[:, 3]; Nn /= np.linalg.norm(Nn, axis=1, keepdims=True)
-    yp = P[:, 1] - V[V[:, 2] > hz][:, 1].mean(); edge = top - np.interp(yp, [-.095, -.07, -.03, .01, .045, .07, .10], [.054, .060, .082, .100, .125, .160, .172]) + np.abs(rng.normal(size=n)) * .004
+    yp = P[:, 1] - V[V[:, 2] > hz][:, 1].mean(); edge = top - np.interp(yp, [-.095, -.07, -.03, .01, .045, .07, .10], [.054, .060, .082, .100, .125, .160, .172]) + np.abs(rng.normal(size=n)) * .007
     ear = (np.abs(P[:, 0]) > .066) & (P[:, 2] < top - .088) & (np.abs(yp) < .045); kp = (P[:, 2] > edge) & ~ear; P, Nn = P[kp], Nn[kp]; n = len(P)
-    h = (P[:, 2] - (top - .14)) / .14; L = .006 + .020 * np.clip((h - .25) / .5, 0, 1) ** 1.2; L *= rng.uniform(.75, 1.1, n)        # faded sides, longer top
-    comb = np.array([0, -.55, .1]) + rng.normal(size=(n, 3)) * .28; comb -= Nn * (comb * Nn).sum(1, keepdims=True); S = 6; pts = np.zeros((n, S, 3)); pts[:, 0] = P - Nn * .001
+    h = (P[:, 2] - (top - .14)) / .14; L = .006 + .020 * np.clip((h - .25) / .5, 0, 1) ** 1.2; L *= rng.uniform(.5, 1.25, n)        # faded sides, longer top
+    comb = np.array([0, -.55, .1]) + rng.normal(size=(n, 3)) * .5; comb -= Nn * (comb * Nn).sum(1, keepdims=True); S = 6; pts = np.zeros((n, S, 3)); pts[:, 0] = P - Nn * .001
     for i in range(1, S):
         w = i / (S - 1); dr = Nn * (1 - .45 * w) + comb * (.45 + .75 * w); dr /= np.linalg.norm(dr, axis=1, keepdims=True); pts[:, i] = pts[:, i - 1] + dr * (L / (S - 1))[:, None]
     hc = bpy.data.hair_curves.new("hair"); hc.add_curves([S] * n); hc.position_data.foreach_set("vector", pts.astype("f4").ravel())
-    r = hc.attributes.get("radius") or hc.attributes.new("radius", "FLOAT", "POINT"); r.data.foreach_set("value", np.tile(np.linspace(.00009, .00004, S), n).astype("f4"))
+    r = hc.attributes.get("radius") or hc.attributes.new("radius", "FLOAT", "POINT"); r.data.foreach_set("value", np.tile(np.linspace(.00008, .00003, S), n).astype("f4"))
     hc.materials.append(M["hair"]); o = bpy.data.objects.new("hair", hc); bpy.context.scene.collection.objects.link(o); o.rotation_mode = "QUATERNION"
     H = meta["head"][int(meta["pre"]):]; prev = None; loc, quat = [], []
     for h34 in H:
@@ -327,7 +327,7 @@ def build(cam="main", fps=FPS, res=(1280, 720), spp=96):
     cy = s.cycles; cy.device = "CPU"; cy.samples = spp; cy.use_adaptive_sampling = True; cy.adaptive_threshold = .05; cy.adaptive_min_samples = 12; cy.use_denoising = True; cy.denoiser = "OPENIMAGEDENOISE"; cy.denoising_input_passes = "RGB_ALBEDO_NORMAL"
     cy.max_bounces = 4; cy.diffuse_bounces = 3; cy.glossy_bounces = 2; cy.transmission_bounces = 4; cy.transparent_max_bounces = 12; cy.sample_clamp_indirect = 4.; cy.blur_glossy = 1.; cy.caustics_reflective = cy.caustics_refractive = False
     cy.use_light_tree = False
-    s.view_settings.view_transform = "AgX"; s.view_settings.look = "AgX - Medium High Contrast"; s.view_settings.exposure = .25
+    s.view_settings.view_transform = "AgX"; s.view_settings.look = "AgX - Medium High Contrast"; s.view_settings.exposure = .5
     r.image_settings.file_format = "PNG"
     return s
 

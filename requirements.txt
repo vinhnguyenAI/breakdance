@@ -1,0 +1,6 @@
+bpy==5.3.1
+mujoco==4.2.0
+numpy
+scipy
+numba
+pillow
